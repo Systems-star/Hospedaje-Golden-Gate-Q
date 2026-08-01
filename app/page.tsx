@@ -35,17 +35,35 @@ export default function Home() {
   const [sensorPermissionNeeded, setSensorPermissionNeeded] = useState(false);
   const [sensorActive, setSensorActive] = useState(false);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const orientationBaselineRef = useRef<{ beta: number; gamma: number } | null>(null);
 
-  function setTitleTilt(rotateX: number, rotateY: number) {
+  function setTitleTilt(
+    rotateX: number,
+    rotateY: number,
+    moveX = 0,
+    moveY = 0,
+  ) {
     titleRef.current?.style.setProperty("--tilt-x", `${rotateX.toFixed(2)}deg`);
     titleRef.current?.style.setProperty("--tilt-y", `${rotateY.toFixed(2)}deg`);
+    titleRef.current?.style.setProperty("--move-x", `${moveX.toFixed(2)}px`);
+    titleRef.current?.style.setProperty("--move-y", `${moveY.toFixed(2)}px`);
   }
 
   function handleOrientation(event: DeviceOrientationEvent) {
     if (event.beta === null || event.gamma === null) return;
-    const rotateX = Math.max(-8, Math.min(8, (event.beta - 45) * -0.18));
-    const rotateY = Math.max(-11, Math.min(11, event.gamma * 0.24));
-    setTitleTilt(rotateX, rotateY);
+
+    if (!orientationBaselineRef.current) {
+      orientationBaselineRef.current = { beta: event.beta, gamma: event.gamma };
+      return;
+    }
+
+    const deltaBeta = event.beta - orientationBaselineRef.current.beta;
+    const deltaGamma = event.gamma - orientationBaselineRef.current.gamma;
+    const rotateX = Math.max(-22, Math.min(22, deltaBeta * -0.65));
+    const rotateY = Math.max(-28, Math.min(28, deltaGamma * 0.8));
+    const moveX = Math.max(-18, Math.min(18, deltaGamma * 0.5));
+    const moveY = Math.max(-14, Math.min(14, deltaBeta * 0.38));
+    setTitleTilt(rotateX, rotateY, moveX, moveY);
   }
 
   useEffect(() => {
@@ -74,6 +92,7 @@ export default function Home() {
     try {
       const permission = await orientationApi.requestPermission();
       if (permission === "granted") {
+        orientationBaselineRef.current = null;
         window.addEventListener("deviceorientation", handleOrientation, true);
         setSensorPermissionNeeded(false);
         setSensorActive(true);
@@ -88,7 +107,12 @@ export default function Home() {
     const bounds = event.currentTarget.getBoundingClientRect();
     const horizontal = (event.clientX - bounds.left) / bounds.width - 0.5;
     const vertical = (event.clientY - bounds.top) / bounds.height - 0.5;
-    setTitleTilt(vertical * -12, horizontal * 16);
+    setTitleTilt(
+      vertical * -24,
+      horizontal * 32,
+      horizontal * 18,
+      vertical * 12,
+    );
   }
 
   const current = useMemo(
